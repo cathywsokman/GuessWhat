@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>數學名詞猜猜看｜翻牌版</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#f2f6ff;
+    font-family:"Helvetica Neue",Arial,sans-serif;
+  }
+  .wrapper{
+    text-align:center;
+    width:90%;
+    max-width:420px;
+  }
+  h1{
+    margin:0 0 25px;
+    color:#2c3e50;
+  }
+
+  /* ===== 卡片本體 ===== */
+  .card-container{
+    perspective:1000px;
+    margin:0 auto 30px;
+    width:280px;
+    height:180px;
+    cursor:pointer;
+  }
+  .card-inner{
+    position:relative;
+    width:100%;height:100%;
+    transition:transform .6s;
+    transform-style:preserve-3d;
+  }
+  .card-container.show .card-inner{
+    transform:rotateY(180deg);
+  }
+  .card-face{
+    position:absolute;
+    width:100%;height:100%;
+    border-radius:12px;
+    box-shadow:0 4px 18px rgba(0,0,0,.15);
+    backface-visibility:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:42px;
+    font-weight:bold;
+  }
+  .card-back{
+    background:linear-gradient(135deg,#2196F3,#21CBF3);
+    color:#fff;
+  }
+  .card-front{
+    background:#fff;
+    color:#1976d2;
+    transform:rotateY(180deg);
+  }
+
+  /* ===== 按鈕 & 計時 ===== */
+  #drawBtn{
+    background:#4caf50;
+    color:#fff;
+    border:none;
+    padding:14px 32px;
+    font-size:18px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:background .3s;
+  }
+  #drawBtn:hover{background:#45a049;}
+  #timer{
+    margin-top:18px;
+    font-size:22px;
+    height:28px;
+    color:#ff5722;
+  }
+
+  /* ===== 規則區 ===== */
+  .rule-box{
+    margin-top:35px;
+    background:#fff;
+    padding:18px 22px;
+    border-radius:10px;
+    text-align:left;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+  }
+  .rule-box h3{margin:0 0 10px;color:#34495e;}
+  .rule-box ol{margin:0;padding-left:20px;}
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <h1>🎯 數學名詞猜猜看</h1>
+
+  <!-- 卡片 -->
+  <div class="card-container" id="cardBox" onclick="flipCard()">
+    <div class="card-inner">
+      <div class="card-face card-back">?</div>
+      <div class="card-face card-front" id="cardFace"></div>
+    </div>
+  </div>
+
+  <!-- 控制列 -->
+  <button id="drawBtn" onclick="drawCard()">抽取卡片</button>
+  <div id="timer"></div>
+
+  <!-- 遊戲說明 -->
+  <div class="rule-box">
+    <h3>遊戲規則</h3>
+    <ol>
+      <li>按下「抽取卡片」→ 點擊卡片翻開</li>
+      <li>看到數學名詞後，用一句話提示隊友</li>
+      <li>隊友在 <strong>60 秒</strong> 內猜出正確答案</li>
+      <li>限時內猜對即可得分！</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+/* ===== 詞庫 ===== */
+const terms=[
+  "三角形","正方形","圓形","長方形","平行四邊形","梯形","菱形","五角形","六角形","橢圓形",
+  "角度","直角","銳角","鈍角","平角","周長","面積","體積","直徑","半徑",
+  "分數","小數","百分數","比例","比率","方程式","不等式","函數","變數","常數",
+  "指數","對數","平方","立方","開方","正弦","餘弦","正切","畢氏定理","三角函數",
+  "向量","矩陣","行列式","機率","統計","平均數","中位數","眾數","標準差","圖表",
+  "座標","象限","斜率","截距","拋物線","雙曲線","橢圓","漸近線","對稱軸","頂點",
+  "質數","合數","因數","倍數","最大公因數","最小公倍數","餘數","整除","奇數","偶數",
+  "等差數列","等比數列","級數","極限","微分","積分","導數","切線","法線","極值",
+  "集合","子集","交集","聯集","補集","邏輯","命題","真值表","充分條件","必要條件"
+];
+
+let currentTerm="";
+let timerId=null;
+
+/* 1. 抽牌：強制蓋牌→清空畫面→延遲後換詞，避免先看到下一題 */
+function drawCard(){
+  clearInterval(timerId);
+  const box=document.getElementById('cardBox');
+  const face=document.getElementById('cardFace');
+
+  box.classList.remove('show');   // 立即蓋回
+  face.textContent='';            // 清空詞面
+  document.getElementById('timer').textContent='';
+
+  setTimeout(()=>{                // 等蓋牌動畫完再塞新詞
+    currentTerm=terms[Math.floor(Math.random()*terms.length)];
+    face.textContent=currentTerm;
+  },600);                         // 600 ms 與 CSS 翻轉時間一致
+}
+
+/* 2. 翻牌：只有「蓋牌且詞已就位」才允許翻開並開始計時 */
+function flipCard(){
+  const box=document.getElementById('cardBox');
+  if(!box.classList.contains('show') && document.getElementById('cardFace').textContent!==''){
+    box.classList.add('show');
+    startTimer();
+  }
+}
+
+/* 3. 60 秒倒數 */
+function startTimer(){
+  clearInterval(timerId);
+  let t=60;
+  const display=document.getElementById('timer');
+  display.style.color='#ff5722';
+  display.textContent=`剩餘時間：${t} 秒`;
+  timerId=setInterval(()=>{
+    t--;
+    if(t<0){
+      clearInterval(timerId);
+      display.textContent="時間到！";
+      display.style.color='#e91e63';
+    }else{
+      display.textContent=`剩餘時間：${t} 秒`;
+      if(t<=10) display.style.color='#e91e63';
+    }
+  },1000);
+}
+</script>
+</body>
+</html>
